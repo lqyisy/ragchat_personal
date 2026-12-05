@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -c ' *)",
+      "Bash(curl -s http://localhost:8000/api/health)",
+      "Bash(curl -s -N -X POST http://localhost:8000/api/chat -H \"Content-Type: application/json\" --data-binary @/d/Projects/RAG_CHAT_SYSTEM/backend/chat_body.json --max-time 30)",
+      "Bash(.venv/Scripts/uvicorn.exe app.main:app --host 0.0.0.0 --port 8000)",
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -c \"import dashscope; print\\('dashscope version:', dashscope.__version__\\); print\\('path:', dashscope.__file__\\)\")",
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -c \"import dashscope; print\\('path:', dashscope.__file__\\); from importlib.metadata import version; print\\('version:', version\\('dashscope'\\)\\)\")",
+      "Bash(curl -s -N -X POST http://localhost:8000/api/chat -H \"Content-Type: application/json\" --data-binary @/d/Projects/RAG_CHAT_SYSTEM/backend/chat_body.json --max-time 40)",
+      "Bash(python -c \"import ast,sys; [ast.parse\\(open\\(f,encoding='utf-8'\\).read\\(\\)\\) for f in __import__\\('pathlib'\\).Path\\('app'\\).rglob\\('*.py'\\)]; print\\('AST OK: all backend modules parse'\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import fastapi, sqlalchemy, jwt, passlib, slowapi; print\\('deps present'\\)\")",
+      "Bash(.venv/Scripts/pip.exe install *)",
+      "Bash(.venv/Scripts/python.exe -c ' *)",
+      "Bash(npx vite *)",
+      "Bash(DATABASE_URL=sqlite:///./test_e2e.db INITIAL_ADMIN_USERNAME=admin INITIAL_ADMIN_PASSWORD=changeme123 JWT_SECRET_KEY=dev-only-change-me .venv/Scripts/python.exe -c ' *)",
+      "Bash(.venv/Scripts/python.exe -m pytest -v --cov=app --cov-report=term-missing)",
+      "Bash(.venv/Scripts/python.exe -m pytest --cov=app --cov-report=term)"
+    ]
+  }
+}

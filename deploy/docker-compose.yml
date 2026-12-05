@@ -1,0 +1,88 @@
+# 顶层编排：把 Milvus、后端、前端串成一个整体
+#
+# 使用：
+#   cd deploy
+#   docker compose up -d --build
+# 然后浏览器访问 http://localhost
+#
+# include 把 milvus 的三个容器引入本网络
+include:
+  - ./milvus-standalone/docker-compose.yml
+
+services:
+  elasticsearch:
+    build:
+      context: ./elasticsearch
+      dockerfile: Dockerfile
+    container_name: rag-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.enrollment.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200 >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: rag-backend
+    environment:
+      # 注意：部署期用服务名，走容器内网
+      MILVUS_HOST: milvus
+      MILVUS_PORT: 19530
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-}
+      DASHSCOPE_WORKSPACE: ${DASHSCOPE_WORKSPACE:-}
+      DASHSCOPE_REGION: ${DASHSCOPE_REGION:-cn-beijing}
+      DASHSCOPE_PROTOCOL: ${DASHSCOPE_PROTOCOL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+      EMBED_MODEL: ${EMBED_MODEL:-text-embedding-v3}
+      EMBED_DIM: ${EMBED_DIM:-1024}
+      RERANK_ENABLED: ${RERANK_ENABLED:-true}
+      RERANK_MODEL: ${RERANK_MODEL:-gte-rerank}
+      HYBRID_SEARCH_ENABLED: ${HYBRID_SEARCH_ENABLED:-true}
+      HYBRID_RECALL_TOP_N: ${HYBRID_RECALL_TOP_N:-20}
+      RRF_K: ${RRF_K:-60}
+      # 数据库
+      # 使用宿主机已安装的 PostgreSQL；host.docker.internal 指向 Windows 宿主机
+      DATABASE_URL: postgresql+psycopg2://rag:${POSTGRES_PASSWORD:-rag}@host.docker.internal:5432/ragchat
+      # JWT / 认证（生产务必改为随机长串）
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production}
+      ACCESS_TOKEN_EXPIRE_MINUTES: 15
+      REFRESH_TOKEN_EXPIRE_DAYS: 7
+      # 首个管理员
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-changeme123}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_INDEX: rag_documents
+    ports:
+      - "8000:8000"
+    depends_on:
+      milvus:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: rag-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  elasticsearch_data:

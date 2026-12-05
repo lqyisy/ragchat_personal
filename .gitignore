@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# 环境变量（含密钥，不入库）
+.env
+backend/.env
+
+# 前端
+node_modules/
+frontend/dist/
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Milvus 数据卷
+volumes/
